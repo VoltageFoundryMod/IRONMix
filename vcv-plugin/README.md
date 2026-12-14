@@ -49,6 +49,22 @@ The panel and widget positions are generated, never edited by hand: widget
 positions come from the named circles on the panel SVG's `Drill` layer, the
 same holes the FR4 panel is drilled with.
 
+## CI and releases
+
+[.github/workflows/vcv-plugin.yml](../.github/workflows/vcv-plugin.yml) builds
+the plugin for Windows, Linux and macOS (x64 and arm64) on every push or pull
+request that touches the plugin. To publish a release, set `version` in
+`plugin.json`, commit, then push a matching tag:
+
+```sh
+git tag -a v2.0.1 -m "IRONMix VCV 2.0.1" && git push origin v2.0.1
+```
+
+The workflow checks that the tag matches `plugin.json` and attaches all four
+`.vcvplugin` packages to a GitHub release. A tag with a suffix (`v2.1.0-rc1`)
+is published as a pre-release. CI builds the committed panel, so run
+`make vcv-panel` and commit before tagging if the panel changed.
+
 ## License
 
 GPL-3.0-or-later: the audio-device bridge is VCV Rack's own `core/Audio.cpp`

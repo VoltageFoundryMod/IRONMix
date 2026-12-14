@@ -1,0 +1,199 @@
+# Build the IRONMix VCV Rack plugin for every platform, and publish a release on
+# a v* tag. Adapted from ForgeSeries' CI.
+#
+#   push to main / pull request  build all four packages as run artifacts
+#                                (only when the plugin or this file changed)
+#   v* tag (v2.0.1, v2.1.0-rc1)  build, then publish a GitHub release with every
+#                                .vcvplugin attached
+#   manual run                   build only, never publishes
+#
+# The panel (vcv-plugin/res/IRONMix.svg) and widget positions
+# (vcv-plugin/src/PanelLayout.hpp) are generated locally by `make vcv-panel`,
+# which needs Inkscape and the panel font, and are committed. CI builds what is
+# committed: run `make vcv-panel` and commit before tagging after a panel edit.
+name: VCV plugin
+
+on:
+  push:
+    branches:
+      - main
+    # Path filters are not evaluated for tag pushes, so a v* tag always builds.
+    tags:
+      - "v*"
+    paths:
+      - "vcv-plugin/**"
+      - "Makefile"
+      - ".github/workflows/vcv-plugin.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "vcv-plugin/**"
+      - "Makefile"
+      - ".github/workflows/vcv-plugin.yml"
+  workflow_dispatch:
+
+# A new push to a branch makes the in-flight run for it obsolete.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The SDK the macOS packages build against. Pinned so the version is visible
+  # here. VCV only hosts the current SDK, so once 2.6.6 is superseded the
+  # download 404s and this has to move; that failure is deliberate.
+  #
+  # Windows and Linux do not use this: the toolchain image carries its own SDK
+  # per target. A Rack 2 plugin built against an older SDK runs on newer Rack.
+  RACK_SDK_VERSION: "2.6.6"
+
+  # Where the toolchain lives inside the container image. (The image itself is
+  # named at the job's `container:` key, which cannot read env.)
+  RACK_TOOLCHAIN_DIR: /home/build/rack-plugin-toolchain
+
+jobs:
+  # ── Windows and Linux ──────────────────────────────────────────────────────
+  # Cross-compiled in qno's toolchain image, which carries the mingw-w64 and
+  # ubuntu16.04 cross toolchains plus a Rack SDK per target. The ubuntu16.04
+  # sysroot is the point: the Linux package then runs on distributions far older
+  # than the runner.
+  vcv-package:
+    name: VCV plugin (${{ matrix.platform }})
+    runs-on: ubuntu-latest
+
+    container:
+      # Untagged (:latest), the configuration this image is used in and known to
+      # work with the arch-suffixed targets below. Pin it by digest if a release
+      # ever needs to be reproducible.
+      image: ghcr.io/qno/rack-plugin-toolchain-win-linux
+      # The toolchain's Makefile writes under /home/build.
+      options: --user root
+
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [win-x64, lin-x64]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      # The toolchain sets RACK_DIR, CC/CXX and STRIP for the target itself.
+      # PLUGIN_DIR is vcv-plugin/, not the repository root.
+      - name: Build and package plugin
+        run: |
+          export PLUGIN_DIR="$GITHUB_WORKSPACE/vcv-plugin"
+          cd "$RACK_TOOLCHAIN_DIR"
+          make plugin-build-${{ matrix.platform }}
+
+      - name: Upload plugin package
+        uses: actions/upload-artifact@v7
+        with:
+          name: vcvplugin-${{ matrix.platform }}
+          path: ${{ env.RACK_TOOLCHAIN_DIR }}/plugin-build/*.vcvplugin
+          if-no-files-found: error
+
+  # ── macOS ──────────────────────────────────────────────────────────────────
+  # Apple targets need the real SDK, so they build on a Mac runner. Both
+  # architectures come from the same runner via CROSS_COMPILE.
+  vcv-package-mac:
+    name: VCV plugin (mac-${{ matrix.arch }})
+    runs-on: macos-15
+
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Download Rack SDK
+        run: |
+          curl -sSfLo Rack-SDK.zip \
+            "https://vcvrack.com/downloads/Rack-SDK-${RACK_SDK_VERSION}-mac-${{ matrix.arch }}.zip"
+          unzip -q Rack-SDK.zip -d "$HOME"
+
+      # Through the root Makefile, the same recipe a developer runs.
+      - name: Build and package plugin
+        run: |
+          case "${{ matrix.arch }}" in
+            x64)   export CROSS_COMPILE=x86_64-apple-darwin ;;
+            arm64) export CROSS_COMPILE=arm64-apple-darwin ;;
+          esac
+          make vcv-dist RACK_DIR="$HOME/Rack-SDK"
+          echo "Built architecture: $(lipo -archs vcv-plugin/plugin.dylib)"
+
+      - name: Upload plugin package
+        uses: actions/upload-artifact@v7
+        with:
+          name: vcvplugin-mac-${{ matrix.arch }}
+          path: vcv-plugin/dist/*.vcvplugin
+          if-no-files-found: error
+
+  # ── Release ────────────────────────────────────────────────────────────────
+  # Only a v* tag gets here. These are the exact packages built above, not a
+  # second build of the same commit.
+  release:
+    name: Release (VCV plugins)
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [vcv-package, vcv-package-mac]
+    runs-on: ubuntu-latest
+
+    # The default token is read-only for contents, not enough to cut a release.
+    permissions:
+      contents: write
+
+    steps:
+      # --generate-notes diffs the tag against its predecessor, so it needs the
+      # tag history rather than the shallow default checkout.
+      - name: Checkout code
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # The tag must name the version the packages carry: the .vcvplugin file
+      # names come from plugin.json, so a v2.0.1 tag on a 2.0.0 plugin would
+      # publish files labelled 2.0.0.
+      - name: Check tag matches plugin.json
+        run: |
+          version=$(jq -r .version vcv-plugin/plugin.json)
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "${tag%%-*}" != "$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match plugin.json version $version"
+            exit 1
+          fi
+
+      - name: Download build artifacts
+        uses: actions/download-artifact@v8
+        with:
+          path: _artifacts
+
+      # Named by platform rather than globbed, so a release is never quietly
+      # missing one.
+      - name: Collect release assets
+        run: |
+          mkdir -p dist
+          find _artifacts -name '*.vcvplugin' -exec mv {} dist/ \;
+          ls -l dist
+          for p in win-x64 lin-x64 mac-x64 mac-arm64; do
+            ls dist/*-"$p".vcvplugin >/dev/null 2>&1 \
+              || { echo "::error::missing package for $p"; exit 1; }
+          done
+
+      # A tag with a suffix (v2.1.0-rc1) is published as a pre-release.
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=""
+          [[ "$GITHUB_REF_NAME" == *-* ]] && prerelease="--prerelease"
+          gh release create "$GITHUB_REF_NAME" \
+            --title "IRONMix VCV plugin $GITHUB_REF_NAME" \
+            --generate-notes \
+            $prerelease \
+            dist/*.vcvplugin
