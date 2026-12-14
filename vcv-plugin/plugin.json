@@ -1,0 +1,30 @@
+{
+  "slug": "VoltageFoundryIRONMix",
+  "name": "Voltage Foundry IRONMix",
+  "version": "2.0.0",
+  "license": "GPL-3.0-or-later",
+  "brand": "Voltage Foundry Modular",
+  "author": "Carlos Eduardo de Paula",
+  "authorEmail": "me@carlosedp.com",
+  "authorUrl": "https://vfmod.com/",
+  "pluginUrl": "https://vfmod.com/",
+  "manualUrl": "https://github.com/VoltageFoundryMod/IRONMix/blob/main/Manual.md",
+  "sourceUrl": "https://github.com/VoltageFoundryMod/IRONMix",
+  "donateUrl": "https://patreon.com/carlosedp",
+  "changelogUrl": "",
+  "modules": [
+    {
+      "slug": "IRONMix",
+      "name": "IRONMix",
+      "description": "Stereo line-in mixer and headphone/line output in 4HP, doubling as an audio interface I/O module: two stereo (or 2x mono) inputs normalled to the audio device's inputs, mix outputs, and a level-controlled stereo output to the device.",
+      "manualUrl": "https://github.com/VoltageFoundryMod/IRONMix/blob/main/Manual.md",
+      "tags": [
+        "External",
+        "Mixer",
+        "Utility",
+        "Stereo",
+        "Hardware clone"
+      ]
+    }
+  ]
+}

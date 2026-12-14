@@ -1,2 +1,15 @@
 IRONMix-backups
 fp-info-cache
+*.kicad_???.lck
+
+# VCV Rack plugin build output
+vcv-plugin/build/
+vcv-plugin/dist/
+vcv-plugin/plugin.dll
+vcv-plugin/plugin.so
+vcv-plugin/plugin.dylib
+
+# KiCad local history and backups
+.history/
+*.kicad_sch_old
+*.kicad_pcb_old
