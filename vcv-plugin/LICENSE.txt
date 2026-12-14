@@ -1,0 +1,43 @@
+IRONMix — VCV Rack plugin
+Copyright (C) 2026 Carlos Eduardo de Paula
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU General Public License for more details.
+
+You should have received a copy of the GNU General Public License along with
+this program. If not, see <https://www.gnu.org/licenses/>.
+
+--------------------------------------------------------------------------------
+Why GPL here when the hardware is MIT
+--------------------------------------------------------------------------------
+
+The audio-device bridge in src/IRONMix.cpp (struct DevicePort) is taken from
+VCV Rack's core Audio module, src/core/Audio.cpp, Copyright (C) VCV,
+GPL-3.0-or-later. The plugin is therefore distributed under the same license.
+The IRONMix hardware design files in this repository remain under the MIT
+License in ../LICENSE.
+
+--------------------------------------------------------------------------------
+Third-party component graphics
+--------------------------------------------------------------------------------
+
+res/components/BefacoTinyPointWhite.svg, BefacoTinyKnobRed_bg.svg and
+BefacoTinyKnobBlack_bg.svg are taken unmodified from the VCV Befaco plugin
+(https://github.com/VCVRack/Befaco, res/components/). They are
+Copyright (C) VCV and licensed under CC BY-NC 4.0
+(https://creativecommons.org/licenses/by-nc/4.0/): non-commercial use only,
+with credit. They are not covered by the GPL grant above.
+
+--------------------------------------------------------------------------------
+Names, artwork and branding
+--------------------------------------------------------------------------------
+
+The panel artwork (res/IRONMix.svg, generated from ../Panel/IRONMix-Panel.svg),
+the IRONMix name and the Voltage Foundry Modular name and logo are not covered
+by the GPL grant above.

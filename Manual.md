@@ -8,7 +8,7 @@
 
 Voltage Foundry Modular _IRONMix_ is a dual-function Eurorack Module in 4HP. It is a line in mixer with 2 stereo inputs and Left/Right modular-level outputs and in it's lower section it is an output module with Left/Right modular-level inputs and a stereo output capable of driving headphones or line-level gear.
 
-<img src="./Images/IronMix_Front.png" alt="Module Front" style="width:20%"/>
+<img src="./Images/Front.png" alt="Module Front" style="width:20%"/>
 
 ## Features and Tips
 
