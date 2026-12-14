@@ -20,10 +20,10 @@
 //
 // The analog model follows the V3 schematic (PCB/IRONMix-PCB-V3.0):
 //
-//   input   C1 220n / (R5 100k || R1 1M) high-pass, ~8 Hz
-//   U1      inverting, gain R15/R5 = 2.2 (line) or (R15||R11)/R5 = 0.216 (modular jumper)
+//   input   R1 1M to ground on the jack side of C1; C1 220n / R5 100k high-pass, ~7 Hz
+//   U1      inverting, unity gain R15/R5 = 100k/100k (no clipping below ~20 Vpp)
 //   POT1/2  50k linear, wiper loaded by the 22k summing resistor (R21..R24)
-//   U3      inverting summer, gain R25/R21 = 4.55   -> MIX OUT L/R
+//   U3      inverting summer, gain R25/R21 = 150k/22k = 6.8 (+16.7 dB) -> MIX OUT L/R
 //   U2      inverting, gain R19/R9 = 0.39
 //   C11     10u into POT3 (~0.3 Hz high-pass)
 //   POT3    50k linear, wiper loaded by R27 10k
@@ -50,19 +50,18 @@ namespace ironmix {
 // ── Level mapping between the analog world and the audio device ────────────
 // 0 dBFS on the audio interface <-> 2 V peak at the jack (+5.2 dBu, a hot
 // line level). With that, a +/-5 V modular signal through the output section
-// at full level lands at -0.2 dBFS, and a full-scale device input in line mode
-// reaches about +/-6.4 V at the mix outputs with its level pot at noon.
+// at full level lands at -0.2 dBFS, and a full-scale device input reaches
+// about +/-4.3 V at the mix outputs with its level pot at noon.
 constexpr float kVoltsPerFullScale = 2.f;
 
 // ── Component values (V3 schematic) ─────────────────────────────────────────
-constexpr float kInGainLine = 220e3f / 100e3f;                           // R15/R5
-constexpr float kInGainModular = (220e3f * 24e3f / (220e3f + 24e3f)) / 100e3f; // (R15||R11)/R5
-constexpr float kMixGain = 100e3f / 22e3f;                               // R25/R21
+constexpr float kInGain = 100e3f / 100e3f;                               // R15/R5
+constexpr float kMixGain = 150e3f / 22e3f;                               // R25/R21
 constexpr float kOutSectionGain = 39e3f / 100e3f;                        // R19/R9
 constexpr float kPotOhms = 50e3f;                                        // POT1..POT3
 constexpr float kMixLoadOhms = 22e3f;                                    // R21..R24
 constexpr float kHpLoadOhms = 10e3f;                                     // R27/R28
-constexpr float kInputHpHz = 1.f / (2.f * float(M_PI) * (100e3f * 1e6f / (100e3f + 1e6f)) * 220e-9f);
+constexpr float kInputHpHz = 1.f / (2.f * float(M_PI) * 100e3f * 220e-9f); // C1 into R5
 constexpr float kOutputHpHz = 1.f / (2.f * float(M_PI) * kPotOhms * 10e-6f);
 
 // Linear pot driven from a low impedance, wiper loaded by `load` to a virtual
@@ -261,7 +260,6 @@ struct IRONMix : Module {
 
     // Jumper settings (persisted in the patch)
     int normal = NORMAL_MIX;
-    bool modularLevel[2] = {false, false}; // J20 / J21 fitted
 
     // Coupling-capacitor high-passes: [input1 L,R, input2 L,R] and [out L,R]
     dsp::RCFilter inputHp[4];
@@ -298,7 +296,6 @@ struct IRONMix : Module {
     void onReset() override {
         port.setDriverId(-1);
         normal = NORMAL_MIX;
-        modularLevel[0] = modularLevel[1] = false;
     }
 
     void updateFilters() {
@@ -353,8 +350,7 @@ struct IRONMix : Module {
         for (int i = 0; i < 4; i++) {
             int ch = i / 2; // which input (1 or 2)
             inputHp[i].process(in[i]);
-            float g = modularLevel[ch] ? kInGainModular : kInGainLine;
-            float pre = rail(g * inputHp[i].highpass());
+            float pre = rail(kInGain * inputHp[i].highpass());
             sum[i & 1] += pre * loadedPot(pot[ch], kMixLoadOhms);
         }
         float mix[2] = {rail(kMixGain * sum[0]), rail(kMixGain * sum[1])};
@@ -407,8 +403,6 @@ struct IRONMix : Module {
         json_t *rootJ = json_object();
         json_object_set_new(rootJ, "audio", port.toJson());
         json_object_set_new(rootJ, "normal", json_integer(normal));
-        json_object_set_new(rootJ, "in1Modular", json_boolean(modularLevel[0]));
-        json_object_set_new(rootJ, "in2Modular", json_boolean(modularLevel[1]));
         return rootJ;
     }
 
@@ -417,10 +411,6 @@ struct IRONMix : Module {
             port.fromJson(j);
         if (json_t *j = json_object_get(rootJ, "normal"))
             normal = clamp((int)json_integer_value(j), 0, NORMALS_LEN - 1);
-        if (json_t *j = json_object_get(rootJ, "in1Modular"))
-            modularLevel[0] = json_boolean_value(j);
-        if (json_t *j = json_object_get(rootJ, "in2Modular"))
-            modularLevel[1] = json_boolean_value(j);
     }
 };
 
@@ -463,11 +453,9 @@ struct IRONMixWidget : ModuleWidget {
             [=](bool master) { module->port.setMaster(master); }));
 
         menu->addChild(new MenuSeparator);
-        menu->addChild(createMenuLabel("Jumpers"));
+        menu->addChild(createMenuLabel("Jumper"));
         menu->addChild(createIndexPtrSubmenuItem(
             "Output normalization (J5)", {"Mix -> Out", "L -> R", "None"}, &module->normal));
-        menu->addChild(createBoolPtrMenuItem("Input 1 modular level (J20)", "", &module->modularLevel[0]));
-        menu->addChild(createBoolPtrMenuItem("Input 2 modular level (J21)", "", &module->modularLevel[1]));
     }
 };
 

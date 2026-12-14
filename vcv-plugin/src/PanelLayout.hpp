@@ -10,18 +10,18 @@ struct Pos {
     float x, y;
 };
 
-constexpr Pos IN1_LEVEL = {6.696f, 25.463f}; // Input1_Vol, hole 7.2 mm
-constexpr Pos IN1_L = {5.227f, 37.038f}; // Input1_L, hole 6.2 mm
-constexpr Pos IN1_R = {15.156f, 37.038f}; // Input1_R, hole 6.2 mm
-constexpr Pos IN2_L = {5.227f, 48.589f}; // Input2_L, hole 6.2 mm
-constexpr Pos IN2_R = {15.056f, 48.589f}; // Input2_R, hole 6.2 mm
+constexpr Pos IN1_LEVEL = {6.716f, 25.463f}; // Input1_Vol, hole 7.2 mm
+constexpr Pos IN1_L = {5.227f, 37.051f}; // Input1_L, hole 6.2 mm
+constexpr Pos IN1_R = {15.056f, 37.051f}; // Input1_R, hole 6.2 mm
+constexpr Pos IN2_L = {5.227f, 48.582f}; // Input2_L, hole 6.2 mm
+constexpr Pos IN2_R = {15.056f, 48.582f}; // Input2_R, hole 6.2 mm
 constexpr Pos IN2_LEVEL = {12.676f, 61.023f}; // Input2_Vol, hole 7.2 mm
-constexpr Pos MIX_OUT_L = {5.277f, 73.158f}; // Out_L, hole 6.2 mm
-constexpr Pos MIX_OUT_R = {15.156f, 73.158f}; // Out_R, hole 6.2 mm
-constexpr Pos OUT_IN_L = {5.177f, 84.686f}; // Out_In_L, hole 6.2 mm
-constexpr Pos OUT_IN_R = {15.056f, 84.686f}; // Out_In_R, hole 6.2 mm
+constexpr Pos MIX_OUT_L = {5.177f, 73.140f}; // Out_L, hole 6.2 mm
+constexpr Pos MIX_OUT_R = {15.056f, 73.140f}; // Out_R, hole 6.2 mm
+constexpr Pos OUT_IN_L = {5.177f, 84.672f}; // Out_In_L, hole 6.2 mm
+constexpr Pos OUT_IN_R = {15.056f, 84.672f}; // Out_In_R, hole 6.2 mm
 constexpr Pos OUT_LEVEL = {5.666f, 97.473f}; // Output_Vol, hole 7.2 mm
-constexpr Pos HP_OUT = {11.453f, 108.923f}; // HP_Out, hole 6.2 mm
+constexpr Pos HP_OUT = {11.466f, 108.923f}; // HP_Out, hole 6.2 mm
 
 constexpr Pos SCREW_TOP = {7.680f, 3.000f};
 constexpr Pos SCREW_BOTTOM = {7.680f, 125.500f};

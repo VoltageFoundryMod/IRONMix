@@ -9,18 +9,20 @@ audio-interface I/O module.
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Input 1 / Input 2 ∞/L  | Input L. A **2-channel poly cable acts as a stereo (TRS) cable**: channel 1 = L, channel 2 = R. **Unpatched: the audio device's inputs 1/2 (Input 1) or 3/4 (Input 2).** |
 | Input 1 / Input 2 R    | Overrides the right channel, like the hardware's R jack breaking the normal from the stereo jack's ring. A mono cable in L with nothing in R gives silence on R, as on the hardware. |
-| 1 / 2 knobs            | Input levels (50k linear pot loaded by the 22k summing resistor, as on the PCB)                                                                               |
+| 1 / 2 knobs            | Input levels (50k linear pot loaded by the 22k summing resistor, as on the PCB), up to +16.7 dB                                                               |
 | Output (gold) jacks    | Mix L / R, modular level                                                                                                                                      |
 | L / R (lower box)      | Output-section inputs                                                                                                                                         |
 | Level                  | Headphone / line level                                                                                                                                        |
 | Headphone jack         | **Audio device outputs 1/2**, and also a 2-channel poly output carrying the line-level signal for recording inside Rack                                     |
 
 The context menu has the audio driver/device selection (same menu as Rack's
-own Audio module), *Master audio module*, and the back-panel jumpers:
+own Audio module), *Master audio module*, and the back-panel jumper:
 
 - **Output normalization (J5)**: *Mix → Out* (default), *L → R*, *None*
-- **Input 1 / Input 2 modular level (J20 / J21)**: off = line level (up to
-  +20 dB), on = modular level (≈ unity)
+
+The inputs take line and eurorack levels without a jumper: unity before the
+pot, up to +16.7 dB after it. A 10 Vpp eurorack signal reaches unity at about
+9 o'clock; a phone or synth line out reaches 10 Vpp well before full.
 
 Level mapping: 0 dBFS on the interface = 2 V peak at the jack. A ±5 V signal
 through the output section at full level reaches −0.2 dBFS.
