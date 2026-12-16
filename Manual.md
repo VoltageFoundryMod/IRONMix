@@ -6,7 +6,9 @@
 
 ## What is it?
 
-A modular rack is great at making sound, but it doesn't talk to the rest of your studio very easily. Your phone, your desktop synth and your audio interface all work at _line level_, which is much quieter than the signals inside a Eurorack. Headphones want something else again.
+A modular rack is great at making sound, but it doesn't talk to the rest of your studio in the same way. Your phone, your desktop synth and your audio interface all work at _line level_, which is much quieter than the signals inside a Eurorack. Same happens for output as it's levels are much higher than line devices need.
+
+IRONMix allows you to easily integrate your Eurorack with the rest of your studio, handling both incoming and outgoing audio signals and mixing them appropriately.
 
 IRONMix is a 4HP adapter for both directions:
 
